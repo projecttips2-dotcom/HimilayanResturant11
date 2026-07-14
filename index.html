@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Himalayan Highway Restaurant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,900&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+/* ===================== TOKENS ===================== */
+:root{
+  --bg: #F7F3E9;
+  --bg-alt: #EFE7D6;
+  --ink: #241C15;
+  --ink-soft: #55493B;
+  --pine: #1F2D26;
+  --pine-light: #2C4137;
+  --brick: #A83A32;
+  --brick-dark: #832A24;
+  --marigold: #E3A62F;
+  --marigold-light: #F2C662;
+  --sky: #3E6E8E;
+  --paper: #FFFDF8;
+  --line: #D9CDB4;
+  --ok: #3F7D4A;
+  --warn: #C08A1E;
+  --bad: #A83A32;
+  --font-display: 'Fraunces', serif;
+  --font-body: 'Work Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius: 14px;
+}
+
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-body);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%;display:block;}
+h1,h2,h3,h4{font-family:var(--font-display);margin:0 0 .4em;color:var(--pine);font-weight:700;}
+a{color:inherit;}
+button{font-family:var(--font-body);cursor:pointer;}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px;}
+.mono{font-family:var(--font-mono);}
+.section{display:none;}
+.section.active{display:block;animation:fadeIn .4s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px;}
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:.72rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--brick);
+  display:flex;align-items:center;gap:8px;
+  margin-bottom:10px;
+}
+.eyebrow::before{content:"";width:22px;height:2px;background:var(--brick);display:inline-block;}
+
+/* ===================== HIGHWAY DIVIDER ===================== */
+.highway{
+  height:14px;
+  background:repeating-linear-gradient(90deg,var(--pine) 0 26px, transparent 26px 40px);
+  margin:0;
+}
+.highway-strip{
+  height:6px;
+  background:var(--marigold);
+  border-top:1px solid var(--pine);
+  border-bottom:1px solid var(--pine);
+}
+
+/* ===================== NAV ===================== */
+header.top{
+  position:sticky;top:0;z-index:40;
+  background:var(--pine);
+  color:var(--bg);
+  border-bottom:3px solid var(--marigold);
+}
+.navbar{
+  max-width:1120px;margin:0 auto;padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--bg);}
+.brand svg{flex-shrink:0;}
+.brand-text{font-family:var(--font-display);font-weight:700;font-size:1.25rem;line-height:1.1;}
+.brand-text small{display:block;font-family:var(--font-mono);font-size:.6rem;letter-spacing:.12em;color:var(--marigold-light);font-weight:400;text-transform:uppercase;}
+nav.routes{display:flex;gap:4px;flex-wrap:wrap;}
+nav.routes button{
+  background:transparent;border:none;color:var(--bg);
+  font-family:var(--font-mono);font-size:.82rem;letter-spacing:.03em;
+  padding:8px 14px;border-radius:999px;transition:background .2s,color .2s;
+  text-transform:uppercase;
+}
+nav.routes button:hover{background:var(--pine-light);}
+nav.routes button.active{background:var(--marigold);color:var(--pine);font-weight:700;}
+.admin-link{opacity:.7;font-size:.72rem !important;}
+
+/* ===================== HERO ===================== */
+.hero{
+  background:linear-gradient(180deg,var(--pine) 0%, var(--pine-light) 60%, var(--bg) 100%);
+  color:var(--bg);
+  padding:70px 0 0;
+  position:relative;
+  overflow:hidden;
+}
+.hero .wrap{position:relative;z-index:2;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;}
+.hero h1{color:#fff;font-size:clamp(2.4rem,5vw,3.6rem);line-height:1.02;margin-bottom:.3em;}
+.hero h1 em{font-style:italic;color:var(--marigold-light);}
+.hero p.lede{color:#E7E0CE;font-size:1.08rem;max-width:46ch;margin-bottom:1.6em;}
+.hero .badges{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1.8em;}
+.hero .badge{
+  font-family:var(--font-mono);font-size:.74rem;letter-spacing:.05em;
+  border:1px solid rgba(255,255,255,.3);padding:6px 12px;border-radius:999px;color:#EFE7D6;
+}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  border:none;padding:13px 24px;border-radius:999px;
+  font-weight:700;font-size:.95rem;text-decoration:none;
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+.btn:hover{transform:translateY(-2px);}
+.btn-primary{background:var(--marigold);color:var(--pine);box-shadow:0 6px 0 var(--brick-dark);}
+.btn-primary:hover{box-shadow:0 4px 0 var(--brick-dark);}
+.btn-outline{background:transparent;border:2px solid rgba(255,255,255,.5);color:#fff;}
+.btn-ghost{background:var(--paper);border:2px solid var(--line);color:var(--ink);}
+.btn-danger{background:var(--bad);color:#fff;}
+.btn-ok{background:var(--ok);color:#fff;}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.hero-art{position:relative;height:280px;}
+.hero-art svg{width:100%;height:100%;}
+
+/* ===================== SECTIONS GENERIC ===================== */
+.section-head{padding:56px 0 8px;text-align:left;}
+.section-head p{color:var(--ink-soft);max-width:60ch;}
+.pad{padding:40px 0 70px;}
+
+.mile-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin:30px 0;}
+.mile{
+  background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px;position:relative;
+}
+.mile::before{
+  content:attr(data-mark);
+  font-family:var(--font-mono);font-size:.7rem;color:var(--marigold);
+  background:var(--pine);padding:2px 8px;border-radius:999px;
+  position:absolute;top:-11px;left:16px;
+}
+.mile h3{font-size:1.6rem;margin-bottom:2px;}
+.mile span{color:var(--ink-soft);font-size:.85rem;}
+
+.about-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:start;}
+.hours-card{background:var(--pine);color:var(--bg);border-radius:var(--radius);padding:24px;}
+.hours-card h3{color:#fff;}
+.hours-row{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:.85rem;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.2);}
+.hours-row:last-child{border-bottom:none;}
+.map-embed{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);margin-top:16px;height:220px;}
+.map-embed iframe{width:100%;height:100%;border:0;}
+
+/* Members */
+.crew-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px;max-width:600px;}
+.crew-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:20px;text-align:center;}
+.crew-card .photo-slot{
+  width:96px;height:96px;border-radius:50%;margin:0 auto 12px;
+  border:3px dashed var(--marigold);display:flex;align-items:center;justify-content:center;
+  background:var(--bg-alt);color:var(--ink-soft);font-size:1.6rem;
+}
+.crew-card h4{margin-bottom:2px;font-size:1.05rem;}
+.crew-role{font-family:var(--font-mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--brick);margin-bottom:8px;display:block;}
+.crew-card p{font-size:.87rem;color:var(--ink-soft);margin:0;}
+
+/* ===================== ORDER PAGE ===================== */
+.order-layout{display:grid;grid-template-columns:1fr 340px;gap:32px;align-items:start;}
+.cat-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.cat-tabs button{
+  background:var(--paper);border:1px solid var(--line);padding:8px 16px;border-radius:999px;
+  font-family:var(--font-mono);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;
+}
+.cat-tabs button.active{background:var(--pine);color:#fff;border-color:var(--pine);}
+.age-note{font-size:.78rem;color:var(--ink-soft);margin-bottom:18px;display:none;}
+.age-note.show{display:block;}
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;}
+.food-card{
+  background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;display:flex;flex-direction:column;
+}
+.food-photo{aspect-ratio:4/3;overflow:hidden;background:var(--bg-alt);}
+.food-photo img{width:100%;height:100%;object-fit:cover;}
+.food-body{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1;}
+.food-title-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+.food-title-row h4{margin:0;font-size:1.02rem;}
+.price{font-family:var(--font-mono);font-weight:700;color:var(--brick);white-space:nowrap;}
+.food-desc{font-size:.83rem;color:var(--ink-soft);margin:0;}
+.field-row label{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);display:block;margin-bottom:4px;font-family:var(--font-mono);}
+select,input[type=text],input[type=tel],input[type=email],input[type=number],textarea{
+  width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;
+  font-family:var(--font-body);font-size:.9rem;background:#fff;color:var(--ink);
+}
+textarea{resize:vertical;min-height:56px;}
+.chili-row{
+  display:flex;align-items:center;gap:8px;background:var(--bg-alt);
+  padding:8px 12px;border-radius:999px;border:1px solid var(--line);font-size:.85rem;width:fit-content;
+}
+.qty-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+.stepper button{background:var(--bg-alt);border:none;width:30px;height:30px;font-size:1rem;}
+.stepper span{width:32px;text-align:center;font-family:var(--font-mono);}
+.add-cart-btn{background:var(--brick);color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;font-size:.85rem;}
+.add-cart-btn:hover{background:var(--brick-dark);}
+
+/* Cart panel */
+.cart-panel{
+  position:sticky;top:100px;
+  background:var(--paper);
+  border-radius:var(--radius);
+  border:1px solid var(--line);
+  padding:0;
+  box-shadow:0 10px 30px rgba(31,45,38,.08);
+}
+.ticket-head{
+  background:var(--pine);color:#fff;padding:16px 20px;border-radius:var(--radius) var(--radius) 0 0;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.ticket-head h3{color:#fff;margin:0;font-size:1.05rem;}
+.ticket-head span{font-family:var(--font-mono);font-size:.72rem;color:var(--marigold-light);}
+.perforation{height:0;border-top:2px dashed var(--line);margin:0 16px;}
+.cart-body{padding:16px 20px;max-height:280px;overflow-y:auto;}
+.cart-empty{color:var(--ink-soft);font-size:.85rem;text-align:center;padding:20px 0;}
+.cart-item{border-bottom:1px dashed var(--line);padding:10px 0;font-size:.85rem;}
+.cart-item:last-child{border-bottom:none;}
+.cart-item-top{display:flex;justify-content:space-between;font-weight:600;}
+.cart-item-meta{color:var(--ink-soft);font-size:.76rem;margin-top:2px;}
+.cart-item-remove{background:none;border:none;color:var(--brick);font-size:.74rem;text-decoration:underline;padding:2px 0;}
+.cart-total-row{
+  display:flex;justify-content:space-between;padding:16px 20px;
+  font-family:var(--font-mono);font-weight:700;font-size:1.05rem;
+  border-top:2px dashed var(--line);
+}
+.cart-actions{padding:0 20px 20px;}
+.cart-actions .btn{width:100%;justify-content:center;}
+
+/* Checkout form */
+#checkoutForm{margin-top:20px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:24px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.pay-toggle{display:flex;gap:10px;margin-bottom:18px;}
+.pay-toggle label{
+  flex:1;border:2px solid var(--line);border-radius:10px;padding:14px;text-align:center;
+  font-family:var(--font-mono);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;
+  cursor:pointer;transition:.15s;
+}
+.pay-toggle input{display:none;}
+.pay-toggle label:has(input:checked){border-color:var(--marigold);background:#FCF3DD;}
+.online-block{border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:14px 0;background:var(--bg-alt);}
+.esewa-box{
+  display:flex;gap:18px;align-items:center;flex-wrap:wrap;
+  background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;
+}
+.esewa-qr{
+  width:150px;height:150px;flex-shrink:0;border-radius:8px;overflow:hidden;
+  background:repeating-conic-gradient(#60BB46 0% 25%, #4a9636 0% 50%) 0 0/20px 20px;
+  border:4px solid #60BB46;position:relative;
+}
+.esewa-qr .qr-inner{
+  position:absolute;inset:10px;background:#fff;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;text-align:center;font-family:var(--font-mono);font-size:.62rem;color:#333;padding:6px;
+}
+.esewa-label{font-weight:700;color:#60BB46;font-family:var(--font-display);font-size:1.1rem;}
+.map-box{height:240px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin-top:8px;}
+.loc-actions{display:flex;gap:10px;margin:10px 0;align-items:center;flex-wrap:wrap;}
+.loc-readout{font-family:var(--font-mono);font-size:.76rem;color:var(--ink-soft);}
+.file-drop{border:2px dashed var(--line);border-radius:10px;padding:16px;text-align:center;background:#fff;}
+.file-drop input{margin-top:8px;}
+#proofPreview{max-width:160px;margin-top:10px;border-radius:8px;border:1px solid var(--line);display:none;}
+.hint{font-size:.76rem;color:var(--ink-soft);margin-top:6px;}
+.confirm-ticket{background:var(--paper);border:2px dashed var(--brick);border-radius:var(--radius);padding:26px;text-align:center;margin-top:20px;}
+.confirm-ticket h3{color:var(--brick);}
+.confirm-id{font-family:var(--font-mono);font-size:1.3rem;background:var(--pine);color:var(--marigold-light);
+  display:inline-block;padding:8px 18px;border-radius:8px;margin:10px 0;}
+
+/* ===================== ADMIN ===================== */
+.admin-login{max-width:380px;margin:60px auto;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:30px;text-align:center;}
+.admin-login .lock{font-size:2rem;margin-bottom:8px;}
+.admin-topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;}
+.status-tabs{display:flex;gap:8px;flex-wrap:wrap;}
+.status-tabs button{
+  background:var(--paper);border:1px solid var(--line);padding:7px 14px;border-radius:999px;
+  font-family:var(--font-mono);font-size:.75rem;text-transform:uppercase;
+}
+.status-tabs button.active{background:var(--pine);color:#fff;border-color:var(--pine);}
+.order-card{
+  background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px;margin-bottom:16px;position:relative;
+}
+.order-card::before{content:"";position:absolute;left:-1px;top:14px;bottom:14px;width:4px;border-radius:4px;}
+.order-card.pending::before{background:var(--warn);}
+.order-card.accepted::before{background:var(--ok);}
+.order-card.declined::before{background:var(--bad);}
+.order-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
+.order-id{font-family:var(--font-mono);font-weight:700;color:var(--pine);}
+.order-time{font-family:var(--font-mono);font-size:.72rem;color:var(--ink-soft);}
+.pill{font-family:var(--font-mono);font-size:.7rem;text-transform:uppercase;padding:3px 10px;border-radius:999px;font-weight:700;}
+.pill.pending{background:#FCF0D6;color:var(--warn);}
+.pill.accepted{background:#E1F1E3;color:var(--ok);}
+.pill.declined{background:#F6DEDC;color:var(--bad);}
+.order-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;}
+.order-items{font-size:.85rem;}
+.oi{border-bottom:1px dashed var(--line);padding:6px 0;display:flex;justify-content:space-between;gap:10px;}
+.oi:last-child{border-bottom:none;}
+.oi-meta{color:var(--ink-soft);font-size:.76rem;}
+.order-side p{margin:4px 0;font-size:.85rem;}
+.order-side strong{color:var(--pine);}
+.proof-thumb{width:90px;border-radius:8px;border:1px solid var(--line);margin-top:6px;cursor:pointer;}
+.order-actions{display:flex;gap:10px;margin-top:16px;}
+.order-actions .btn{padding:9px 18px;font-size:.85rem;}
+.empty-state{text-align:center;padding:50px 20px;color:var(--ink-soft);}
+.conn-badge{
+  font-family:var(--font-mono);font-size:.72rem;border-radius:999px;padding:6px 12px;
+}
+.conn-badge.ok{background:#E1F1E3;color:var(--ok);}
+.conn-badge.bad{background:#F6DEDC;color:var(--bad);}
+.activity-log{
+  margin-top:30px;background:var(--pine);color:var(--bg);border-radius:var(--radius);padding:18px 20px;
+  font-family:var(--font-mono);font-size:.78rem;max-height:220px;overflow-y:auto;
+}
+.activity-log h4{color:var(--marigold-light);font-family:var(--font-mono);text-transform:uppercase;font-size:.75rem;letter-spacing:.08em;}
+.activity-entry{border-bottom:1px solid rgba(255,255,255,.12);padding:6px 0;}
+.activity-entry:last-child{border-bottom:none;}
+
+/* Toast */
+#toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--pine);color:#fff;padding:12px 22px;border-radius:999px;
+  font-family:var(--font-mono);font-size:.82rem;box-shadow:0 8px 24px rgba(0,0,0,.25);
+  opacity:0;pointer-events:none;transition:.25s;z-index:100;max-width:90vw;text-align:center;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* Footer */
+footer{background:var(--pine);color:var(--bg);padding:36px 0;margin-top:40px;}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;align-items:center;}
+footer p{margin:0;font-size:.82rem;color:#CFC6AE;}
+.foot-links{display:flex;gap:16px;}
+.foot-links a{font-family:var(--font-mono);font-size:.76rem;text-decoration:none;color:#CFC6AE;}
+.foot-links a:hover{color:var(--marigold-light);}
+
+/* modal for proof image */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:200;padding:20px;}
+.modal-bg.show{display:flex;}
+.modal-bg img{max-width:90vw;max-height:85vh;border-radius:10px;}
+.modal-close{position:absolute;top:20px;right:24px;background:#fff;border:none;border-radius:50%;width:36px;height:36px;font-size:1.2rem;}
+
+@media (max-width:860px){
+  .hero .wrap{grid-template-columns:1fr;}
+  .hero-art{height:180px;}
+  .order-layout{grid-template-columns:1fr;}
+  .cart-panel{position:static;}
+  .about-grid{grid-template-columns:1fr;}
+  .form-grid{grid-template-columns:1fr;}
+  .order-grid{grid-template-columns:1fr;}
+  nav.routes{width:100%;justify-content:flex-start;}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== NAV ===================== -->
+<header class="top">
+  <div class="navbar">
+    <a href="#" class="brand" data-nav="home">
+      <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
+        <path d="M4 36L16 14L22 24L28 12L44 36H4Z" fill="#E3A62F"/>
+        <path d="M16 14L22 24L19 29L11 29L16 14Z" fill="#F2C662"/>
+        <circle cx="34" cy="14" r="4" fill="#F7F3E9"/>
+      </svg>
+      <span class="brand-text">Himalayan Highway<small>Restaurant &amp; Kitchen</small></span>
+    </a>
+    <nav class="routes" id="mainNav">
+      <button data-nav="home" class="active">Home</button>
+      <button data-nav="about">About</button>
+      <button data-nav="members">Members</button>
+      <button data-nav="order">Order</button>
+      <button data-nav="admin" class="admin-link">Admin</button>
+    </nav>
+  </div>
+</header>
+<div class="highway"></div>
+<div class="highway-strip"></div>
+
+<!-- ===================== HOME ===================== -->
+<section class="section active" id="home">
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <div class="eyebrow" style="color:var(--marigold-light)">Mile 0 · Kathmandu Highway</div>
+        <h1>Trail food, <em>trailside soul.</em></h1>
+        <p class="lede">Himalayan Highway Restaurant serves handmade momo, sizzling chowmein, and highway-style thukpa &mdash; recipes carried down from the mountain passes to your table.</p>
+        <div class="badges">
+          <span class="badge">Open daily · 8AM–9PM</span>
+          <span class="badge">eSewa &amp; Cash on Delivery</span>
+          <span class="badge">Live order tracking</span>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <button class="btn btn-primary" data-nav="order">View Menu &amp; Order →</button>
+          <button class="btn btn-outline" data-nav="about">Our Story</button>
+        </div>
+      </div>
+      <div class="hero-art">
+        <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="0,300 60,120 130,220 190,80 260,220 320,140 400,300" fill="#F7F3E9" opacity="0.9"/>
+          <polygon points="0,300 60,160 130,240 190,140 260,240 320,180 400,300" fill="#E7E0CE" opacity="0.7"/>
+          <line x1="0" y1="300" x2="400" y2="300" stroke="#E3A62F" stroke-width="6" stroke-dasharray="14 10"/>
+        </svg>
+      </div>
+    </div>
+    <div style="height:30px;"></div>
+  </div>
+
+  <div class="wrap pad">
+    <div class="section-head" style="padding-top:0;">
+      <div class="eyebrow">Why travelers stop here</div>
+      <h2>A highway kitchen, run like a mountain home</h2>
+    </div>
+    <div class="mile-row">
+      <div class="mile" data-mark="MILE 1"><h3>100% Fresh</h3><span>Dough &amp; noodles made every morning</span></div>
+      <div class="mile" data-mark="MILE 2"><h3>Est. 2018</h3><span>Serving the highway for 8 seasons</span></div>
+      <div class="mile" data-mark="MILE 3"><h3>eSewa Ready</h3><span>Pay online or cash on delivery</span></div>
+      <div class="mile" data-mark="MILE 4"><h3>4.8★ Rated</h3><span>By travelers &amp; locals alike</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ABOUT ===================== -->
+<section class="section" id="about">
+  <div class="wrap pad">
+    <div class="section-head" style="padding-top:20px;">
+      <div class="eyebrow">The Story</div>
+      <h2>From a tea-stall on the highway to your table</h2>
+      <p>Himalayan Highway Restaurant began as a single steaming pot of momo served to bus drivers and porters on the Kathmandu&ndash;Pokhara route. Today we still cook the same way: fresh dough, sizzling woks, and spice blends carried down from the hills.</p>
+    </div>
+
+    <div class="about-grid">
+      <div>
+        <h3>Why we're different</h3>
+        <p style="color:var(--ink-soft)">We source vegetables from nearby highland farms and hand-fold every momo to order. No shortcuts, no powders.</p>
+        <div class="map-embed">
+          <iframe src="https://www.openstreetmap.org/export/embed.html?bbox=85.28%2C27.68%2C85.36%2C27.73&layer=mapnik&marker=27.7050%2C85.3200" loading="lazy" title="Restaurant location map"></iframe>
+        </div>
+        <p class="hint">Map is illustrative &mdash; update the embed coordinates to your restaurant's exact address.</p>
+      </div>
+      <div class="hours-card">
+        <h3>Visit Us</h3>
+        <div class="hours-row"><span>Address</span><span>Highway Chowk, Kathmandu</span></div>
+        <div class="hours-row"><span>Phone</span><span>+977-98XXXXXXXX</span></div>
+        <div class="hours-row"><span>Mon–Fri</span><span>8:00 AM – 9:00 PM</span></div>
+        <div class="hours-row"><span>Sat–Sun</span><span>7:30 AM – 10:00 PM</span></div>
+        <div class="hours-row"><span>Seating</span><span>60 guests</span></div>
+        <div class="hours-row"><span>Parking</span><span>Highway-side, free</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== MEMBERS ===================== -->
+<section class="section" id="members">
+  <div class="wrap pad">
+    <div class="section-head" style="padding-top:20px;">
+      <div class="eyebrow">The Crew</div>
+      <h2>The hands behind every plate</h2>
+      <p>Photos coming soon &mdash; see the code comment near <code>CREW</code> for exactly where to add them.</p>
+    </div>
+    <div class="crew-grid" id="crewGrid"></div>
+  </div>
+</section>
+
+<!-- ===================== ORDER ===================== -->
+<section class="section" id="order">
+  <div class="wrap pad">
+    <div class="section-head" style="padding-top:20px;">
+      <div class="eyebrow">Order Online</div>
+      <h2>Build your plate</h2>
+      <p>Pick a dish, choose your size/flavor, add chili if you like it hot, then send it to our kitchen.</p>
+    </div>
+
+    <div class="cat-tabs" id="catTabs"></div>
+    <p class="age-note" id="ageNote">🔞 Hard drinks are for guests 18+ only. Valid ID may be requested on delivery.</p>
+
+    <div class="order-layout">
+      <div>
+        <div class="menu-grid" id="menuGrid"></div>
+      </div>
+
+      <div>
+        <div class="cart-panel">
+          <div class="ticket-head">
+            <h3>Your Ticket</h3>
+            <span id="cartCount">0 items</span>
+          </div>
+          <div class="perforation"></div>
+          <div class="cart-body" id="cartBody">
+            <div class="cart-empty">No items yet &mdash; add something tasty!</div>
+          </div>
+          <div class="cart-total-row"><span>Total</span><span class="mono" id="cartTotal">Rs 0</span></div>
+          <div class="cart-actions">
+            <button class="btn btn-primary" id="checkoutBtn" disabled>Proceed to Checkout</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHECKOUT FORM -->
+    <form id="checkoutForm" style="display:none;">
+      <h3>Delivery &amp; Payment Details</h3>
+      <div class="form-grid">
+        <div class="field-row">
+          <label for="custName">Full name</label>
+          <input type="text" id="custName" required placeholder="e.g. Sita Gurung">
+        </div>
+        <div class="field-row">
+          <label for="custPhone">Contact number</label>
+          <input type="tel" id="custPhone" required placeholder="98XXXXXXXX">
+        </div>
+        <div class="field-row">
+          <label for="custEmail">Email address</label>
+          <input type="email" id="custEmail" required placeholder="you@example.com">
+        </div>
+      </div>
+      <p class="hint" style="margin-top:-8px;margin-bottom:16px;">We'll email you once the restaurant accepts or declines your order.</p>
+
+      <label style="font-family:var(--font-mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);">Payment method</label>
+      <div class="pay-toggle">
+        <label><input type="radio" name="payMethod" value="online" checked><span>💳 Pay Online (eSewa)</span></label>
+        <label><input type="radio" name="payMethod" value="cod"><span>💵 Cash on Delivery</span></label>
+      </div>
+
+      <div class="online-block" id="onlineBlock">
+        <div class="esewa-box">
+          <div class="esewa-qr"><div class="qr-inner">Replace with<br>your real<br>eSewa merchant<br>QR image</div></div>
+          <div>
+            <div class="esewa-label">eSewa</div>
+            <p style="margin:4px 0 0;font-size:.85rem;color:var(--ink-soft);">Scan this QR code from your eSewa app and pay the total shown on your ticket. Then upload your payment screenshot below.</p>
+          </div>
+        </div>
+        <div class="field-row">
+          <label for="proofUpload">Upload payment screenshot</label>
+          <div class="file-drop">
+            📎 <input type="file" id="proofUpload" accept="image/*">
+            <img id="proofPreview" alt="Payment proof preview">
+          </div>
+          <p class="hint">Required for online payments &mdash; admin will verify this before accepting your order.</p>
+        </div>
+      </div>
+
+      <div class="field-row" style="margin-top:6px;">
+        <label>Delivery location</label>
+        <div class="loc-actions">
+          <button type="button" class="btn btn-ghost" id="useMyLocation">📍 Use my current location</button>
+          <span class="loc-readout" id="locReadout">No location selected — click the map or use the button.</span>
+        </div>
+        <div class="map-box" id="orderMap"></div>
+      </div>
+
+      <div class="field-row" style="margin-top:14px;">
+        <label for="addressNote">Address / landmark note (optional)</label>
+        <textarea id="addressNote" placeholder="e.g. Blue gate near Highway Chowk bus stop"></textarea>
+      </div>
+
+      <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary" id="placeOrderBtn">Place Order</button>
+        <button type="button" class="btn btn-ghost" id="cancelCheckout">Back to menu</button>
+      </div>
+    </form>
+
+    <div class="confirm-ticket" id="confirmTicket" style="display:none;">
+      <div class="eyebrow" style="justify-content:center;">Order received</div>
+      <h3>Thank you, your ticket is in the kitchen!</h3>
+      <div class="confirm-id" id="confirmId">#HHR-0000</div>
+      <p style="color:var(--ink-soft);">We'll email you once the restaurant accepts or declines your order.</p>
+      <button class="btn btn-outline" style="background:var(--pine);color:#fff;margin-top:10px;" data-nav="home">Back to Home</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ADMIN ===================== -->
+<section class="section" id="admin">
+  <div class="wrap pad">
+
+    <div id="adminLoginView">
+      <div class="admin-login">
+        <div class="lock">🔒</div>
+        <h3>Admin Panel</h3>
+        <p style="color:var(--ink-soft);font-size:.88rem;">Enter the admin password to review and manage orders from any device.</p>
+        <div class="field-row" style="text-align:left;margin:16px 0;">
+          <label for="adminPass">Password</label>
+          <input type="text" id="adminPass" placeholder="Enter password" autocomplete="off">
+        </div>
+        <button class="btn btn-primary" id="adminLoginBtn" style="width:100%;justify-content:center;">Log In</button>
+        <p class="hint" id="adminLoginError" style="color:var(--bad);"></p>
+        <p class="hint">Default demo password: <b>Highway@2026</b> &mdash; change it in the Flask server's <code>.env</code> file before going live.</p>
+      </div>
+    </div>
+
+    <div id="adminDashView" style="display:none;">
+      <div class="admin-topbar">
+        <div>
+          <div class="eyebrow">Kitchen Control</div>
+          <h2 style="margin:0;">Order Dashboard</h2>
+          <p class="hint" id="orderCountReadout">—</p>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <span class="conn-badge" id="connBadge">Connecting…</span>
+          <button class="btn btn-ghost" id="adminLogoutBtn">Log out</button>
+        </div>
+      </div>
+
+      <div class="status-tabs" id="statusTabs">
+        <button data-status="all" class="active">All</button>
+        <button data-status="pending">Pending</button>
+        <button data-status="accepted">Accepted</button>
+        <button data-status="declined">Declined</button>
+      </div>
+
+      <div id="ordersList"></div>
+
+      <div class="activity-log">
+        <h4>📨 Activity Log (this session)</h4>
+        <div id="activityLog"><div class="activity-entry">No actions yet.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- image preview modal -->
+<div class="modal-bg" id="proofModal">
+  <button class="modal-close" id="proofModalClose">✕</button>
+  <img id="proofModalImg" alt="Payment proof">
+</div>
+
+<div id="toast"></div>
+
+<footer>
+  <div class="wrap">
+    <p>© <span id="year"></span> Himalayan Highway Restaurant. All rights reserved.</p>
+    <div class="foot-links">
+      <a href="#" data-nav="home">Home</a>
+      <a href="#" data-nav="about">About</a>
+      <a href="#" data-nav="order">Order</a>
+      <a href="#" data-nav="admin">Admin</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* =====================================================================
+   HIMALAYAN HIGHWAY RESTAURANT — APP LOGIC
+   Orders now live on a real Flask + database server (see /server folder)
+   instead of the browser's local storage, so any customer on any device
+   can place an order, and admin can manage it from any device too.
+   ===================================================================== */
+
+document.getElementById('year').textContent = new Date().getFullYear();
+
+/* ---------- CONFIG ---------- */
+// Point this at your deployed Flask backend (see server/README section).
+// While testing locally with `python app.py`, leave it as-is.
+const API_BASE_URL = "https://ankit7577.pythonanywhere.com";
+
+/* ---------- MENU DATA ---------- */
+/* Each item is one of three shapes:
+   1) { price }                      -> flat price, no options
+   2) { sizes:[{label,price}...] }   -> single size dropdown
+   3) { variants:[{label, price?, sizes?}] } -> a "choose" dropdown; each
+      variant is either a flat price or has its own size dropdown        */
+const MENU = [
+  // ---------------- LUNCH ----------------
+  {
+    id:'lunch-chicken-momo', name:'Chicken Momo', category:'lunch',
+    img:'https://placehold.co/500x375/E3A62F/1F2D26?font=montserrat&text=Chicken+Momo',
+    desc:'Steamed dumplings with minced chicken & Himalayan spices.',
+    sizes:[
+      {label:'Half Plate (5 pcs)', price:60},
+      {label:'Full Plate (10 pcs)', price:100}
+    ]
+  },
+  {
+    id:'lunch-chowmein', name:'Chowmein', category:'lunch',
+    img:'https://placehold.co/500x375/E3A62F/1F2D26?font=montserrat&text=Chowmein',
+    desc:'Stir-fried noodles — choose chicken, buff, or veg.',
+    variants:[
+      {label:'Chicken Chowmein', sizes:[{label:'Half Plate', price:70},{label:'Full Plate', price:120}]},
+      {label:'Buff Chowmein', sizes:[{label:'Half Plate', price:70},{label:'Full Plate', price:120}]},
+      {label:'Veg Chowmein', sizes:[{label:'Half Plate', price:60},{label:'Full Plate', price:100}]}
+    ]
+  },
+  {
+    id:'lunch-thukpa', name:'Thukpa', category:'lunch',
+    img:'https://placehold.co/500x375/E3A62F/1F2D26?font=montserrat&text=Thukpa',
+    desc:'Hearty Himalayan noodle soup.',
+    variants:[
+      {label:'Chicken Thukpa', price:180},
+      {label:'Veg Thukpa', price:120}
+    ]
+  },
+  {id:'lunch-chicken-fry', name:'Chicken Fry', category:'lunch',
+   img:'https://placehold.co/500x375/E3A62F/1F2D26?font=montserrat&text=Chicken+Fry',
+   desc:'Crispy fried chicken, highway style.', price:180},
+  {id:'lunch-chicken-chilly', name:'Chicken Chilly', category:'lunch',
+   img:'https://placehold.co/500x375/E3A62F/1F2D26?font=montserrat&text=Chicken+Chilly',
+   desc:'Chicken tossed in a spicy chilly sauce.', price:180},
+  {id:'lunch-chauchau-sadeko', name:'Chau Chau Sadeko', category:'lunch',
+   img:'https://placehold.co/500x375/E3A62F/1F2D26?font=montserrat&text=Chau+Chau+Sadeko',
+   desc:'Instant noodles tossed sadeko-style with spices.', price:100},
+  {id:'lunch-sadeko-vatta', name:'Sadeko Vatta', category:'lunch',
+   img:'https://placehold.co/500x375/E3A62F/1F2D26?font=montserrat&text=Sadeko+Vatta',
+   desc:'Spiced, tangy sadeko-style snack.', price:100},
+
+  // ---------------- COLD DRINKS ----------------
+  {
+    id:'cold-soda', name:'Coke / Sprite / Fanta', category:'cold',
+    img:'https://placehold.co/500x375/3E6E8E/F7F3E9?font=montserrat&text=Cold+Drinks',
+    desc:'Ice-cold soft drink — pick your brand & size.',
+    variants:[
+      {label:'Coke', sizes:[{label:'Small',price:50},{label:'Medium',price:100},{label:'Large',price:185}]},
+      {label:'Sprite', sizes:[{label:'Small',price:50},{label:'Medium',price:100},{label:'Large',price:185}]},
+      {label:'Fanta', sizes:[{label:'Small',price:50},{label:'Medium',price:100},{label:'Large',price:185}]}
+    ]
+  },
+  {
+    id:'cold-frooti', name:'Frooti', category:'cold',
+    img:'https://placehold.co/500x375/3E6E8E/F7F3E9?font=montserrat&text=Frooti',
+    desc:'Chilled fruit drink.',
+    variants:[
+      {label:'Mango Flavour', price:35},
+      {label:'Mix Fruit Flavour', price:35}
+    ]
+  },
+
+  // ---------------- HARD DRINKS ----------------
+  {id:'hard-vodka', name:'8848 Vodka', category:'hard',
+   img:'https://placehold.co/500x375/1F2D26/F2C662?font=montserrat&text=8848+Vodka',
+   desc:'', price:800},
+  {id:'hard-beer', name:'Beer', category:'hard',
+   img:'https://placehold.co/500x375/1F2D26/F2C662?font=montserrat&text=Beer',
+   desc:'', price:450}
+];
+const CATEGORIES = [
+  {id:'all', label:'All'},
+  {id:'lunch', label:'Lunch'},
+  {id:'cold', label:'Cold Drinks'},
+  {id:'hard', label:'Hard Drinks'}
+];
+
+/* ---------- MEMBERS ----------
+   Only 2 members for now, as requested. Photos are left as placeholder
+   slots — to add a real photo, replace the matching photoUrl (null by
+   default) with an image path, e.g. "images/bishnu-sharma.jpg", and it
+   will automatically replace the dashed placeholder circle below.     */
+const CREW = [
+  {name:'Bishnu Sharma', role:'Owner', bio:'', photoUrl:null},
+  {name:'Guna Raj Sharma', role:'Team Member', bio:'', photoUrl:null} // TODO: update role/bio if needed
+];
+
+/* ---------- TOAST ---------- */
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 3600);
+}
+
+/* ---------- NAVIGATION ---------- */
+function goTo(sectionId){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(sectionId).classList.add('active');
+  document.querySelectorAll('#mainNav button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.nav === sectionId);
+  });
+  window.scrollTo({top:0, behavior:'smooth'});
+  if(sectionId === 'admin'){
+    renderAdmin();
+    if(sessionStorage.getItem('hhr_admin_token')){ startAdminAutoRefresh(); }
+  } else {
+    stopAdminAutoRefresh();
+  }
+  if(sectionId === 'order') setTimeout(()=>{ if(orderMap) orderMap.invalidateSize(); }, 150);
+}
+document.querySelectorAll('[data-nav]').forEach(el=>{
+  el.addEventListener('click', e=>{
+    e.preventDefault();
+    goTo(el.dataset.nav);
+  });
+});
+
+/* ---------- RENDER CREW ---------- */
+const crewGrid = document.getElementById('crewGrid');
+CREW.forEach(c=>{
+  const photoHtml = c.photoUrl
+    ? `<img src="${c.photoUrl}" alt="${c.name}" style="width:96px;height:96px;border-radius:50%;margin:0 auto 12px;object-fit:cover;border:3px solid var(--marigold);">`
+    : `<div class="photo-slot">📷</div>`;
+  crewGrid.insertAdjacentHTML('beforeend', `
+    <div class="crew-card">
+      ${photoHtml}
+      <h4>${c.name}</h4>
+      <span class="crew-role">${c.role}</span>
+      ${c.bio ? `<p>${c.bio}</p>` : ''}
+    </div>`);
+});
+
+/* ---------- MENU RENDER ---------- */
+let activeCategory = 'all';
+const catTabs = document.getElementById('catTabs');
+CATEGORIES.forEach(c=>{
+  const btn = document.createElement('button');
+  btn.textContent = c.label;
+  btn.dataset.cat = c.id;
+  if(c.id==='all') btn.classList.add('active');
+  btn.addEventListener('click', ()=>{
+    activeCategory = c.id;
+    document.querySelectorAll('#catTabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('ageNote').classList.toggle('show', activeCategory==='hard');
+    renderMenu();
+  });
+  catTabs.appendChild(btn);
+});
+
+const menuGrid = document.getElementById('menuGrid');
+
+function sizeOptionsHtml(sizes){
+  return sizes.map(s=>`<option value="${s.price}">${s.label} — Rs ${s.price}</option>`).join('');
+}
+
+function renderMenu(){
+  menuGrid.innerHTML = '';
+  const items = MENU.filter(i => activeCategory==='all' || i.category===activeCategory);
+  items.forEach(item=>{
+    const hasVariants = !!item.variants;
+    const hasSizes = !!item.sizes;
+
+    const card = document.createElement('div');
+    card.className = 'food-card';
+    card.innerHTML = `
+      <div class="food-photo"><img src="${item.img}" alt="${item.name}" loading="lazy"></div>
+      <div class="food-body">
+        <div class="food-title-row"><h4>${item.name}</h4><span class="price mono priceDisplay">Rs —</span></div>
+        ${item.desc ? `<p class="food-desc">${item.desc}</p>` : ''}
+        ${hasVariants ? `<div class="field-row"><label>Choose</label><select class="variantSel"></select></div>` : ''}
+        ${(hasVariants || hasSizes) ? `<div class="field-row sizeRow" style="${hasSizes ? '' : 'display:none;'}"><label>Size</label><select class="sizeSel">${hasSizes ? sizeOptionsHtml(item.sizes) : ''}</select></div>` : ''}
+        <div class="field-row">
+          <label>Comment</label>
+          <textarea class="commentField" placeholder="e.g. less oil, pack separately..."></textarea>
+        </div>
+        <label class="chili-row"><input type="checkbox" class="chiliChk"> 🌶️ Add chili</label>
+        <div class="qty-row">
+          <div class="stepper">
+            <button type="button" class="qtyMinus">–</button>
+            <span class="qtyVal">1</span>
+            <button type="button" class="qtyPlus">+</button>
+          </div>
+          <button type="button" class="add-cart-btn">Add to Cart</button>
+        </div>
+      </div>
+    `;
+
+    const priceDisplay = card.querySelector('.priceDisplay');
+    const variantSel = card.querySelector('.variantSel');
+    const sizeRow = card.querySelector('.sizeRow');
+    const sizeSel = card.querySelector('.sizeSel');
+
+    function getUnitPrice(){
+      if(hasVariants){
+        const v = item.variants[variantSel.value];
+        return v.sizes ? parseInt(sizeSel.value) : v.price;
+      }
+      if(hasSizes) return parseInt(sizeSel.value);
+      return item.price;
+    }
+    function getOptionLabel(){
+      if(hasVariants){
+        const v = item.variants[variantSel.value];
+        if(v.sizes){
+          const sizeLabel = sizeSel.options[sizeSel.selectedIndex] ? sizeSel.options[sizeSel.selectedIndex].text.split(' — ')[0] : '';
+          return `${v.label} · ${sizeLabel}`;
+        }
+        return v.label;
+      }
+      if(hasSizes){
+        return sizeSel.options[sizeSel.selectedIndex].text.split(' — ')[0];
+      }
+      return null;
+    }
+    function updatePriceDisplay(){
+      priceDisplay.textContent = `Rs ${getUnitPrice()}`;
+    }
+
+    if(hasVariants){
+      item.variants.forEach((v,idx)=>{
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = v.sizes ? v.label : `${v.label} — Rs ${v.price}`;
+        variantSel.appendChild(opt);
+      });
+      function refreshVariant(){
+        const v = item.variants[variantSel.value];
+        if(v.sizes){
+          sizeRow.style.display = 'block';
+          sizeSel.innerHTML = sizeOptionsHtml(v.sizes);
+        } else {
+          sizeRow.style.display = 'none';
+          sizeSel.innerHTML = '';
+        }
+        updatePriceDisplay();
+      }
+      variantSel.addEventListener('change', refreshVariant);
+      sizeSel.addEventListener('change', updatePriceDisplay);
+      refreshVariant();
+    } else if(hasSizes){
+      sizeSel.addEventListener('change', updatePriceDisplay);
+      updatePriceDisplay();
+    } else {
+      updatePriceDisplay();
+    }
+
+    const qtyVal = card.querySelector('.qtyVal');
+    card.querySelector('.qtyMinus').addEventListener('click', ()=>{
+      let v = parseInt(qtyVal.textContent); if(v>1) qtyVal.textContent = v-1;
+    });
+    card.querySelector('.qtyPlus').addEventListener('click', ()=>{
+      let v = parseInt(qtyVal.textContent); qtyVal.textContent = v+1;
+    });
+    card.querySelector('.add-cart-btn').addEventListener('click', ()=>{
+      const qty = parseInt(qtyVal.textContent);
+      const unitPrice = getUnitPrice();
+      const optionLabel = getOptionLabel();
+      const chili = card.querySelector('.chiliChk').checked;
+      const comment = card.querySelector('.commentField').value.trim();
+      addToCart({
+        name:item.name, optionLabel, unitPrice, qty, chili, comment,
+        subtotal: unitPrice*qty
+      });
+      qtyVal.textContent = '1';
+      card.querySelector('.commentField').value = '';
+      card.querySelector('.chiliChk').checked = false;
+      toast(`${item.name} added to your ticket`);
+    });
+
+    menuGrid.appendChild(card);
+  });
+}
+renderMenu();
+
+/* ---------- CART ---------- */
+let cart = [];
+function addToCart(entry){
+  cart.push({ uid: Date.now()+Math.random().toString(16).slice(2), ...entry });
+  renderCart();
+}
+function removeFromCart(uid){
+  cart = cart.filter(c=>c.uid!==uid);
+  renderCart();
+}
+function renderCart(){
+  const body = document.getElementById('cartBody');
+  const count = document.getElementById('cartCount');
+  const totalEl = document.getElementById('cartTotal');
+  const checkoutBtn = document.getElementById('checkoutBtn');
+  if(cart.length===0){
+    body.innerHTML = '<div class="cart-empty">No items yet — add something tasty!</div>';
+  } else {
+    body.innerHTML = cart.map(c=>{
+      const metaParts = [];
+      if(c.chili) metaParts.push('🌶️ Chili');
+      if(c.comment) metaParts.push(`"${c.comment}"`);
+      return `
+      <div class="cart-item">
+        <div class="cart-item-top"><span>${c.qty}× ${c.name}${c.optionLabel? ' ('+c.optionLabel+')':''}</span><span class="mono">Rs ${c.subtotal}</span></div>
+        ${metaParts.length ? `<div class="cart-item-meta">${metaParts.join(' · ')}</div>` : ''}
+        <button class="cart-item-remove" data-uid="${c.uid}">Remove</button>
+      </div>`;
+    }).join('');
+    body.querySelectorAll('.cart-item-remove').forEach(b=>{
+      b.addEventListener('click', ()=>removeFromCart(b.dataset.uid));
+    });
+  }
+  const total = cart.reduce((s,c)=>s+c.subtotal,0);
+  count.textContent = `${cart.reduce((s,c)=>s+c.qty,0)} items`;
+  totalEl.textContent = `Rs ${total}`;
+  checkoutBtn.disabled = cart.length===0;
+}
+renderCart();
+
+/* ---------- CHECKOUT FLOW ---------- */
+const checkoutForm = document.getElementById('checkoutForm');
+const confirmTicket = document.getElementById('confirmTicket');
+document.getElementById('checkoutBtn').addEventListener('click', ()=>{
+  checkoutForm.style.display = 'block';
+  confirmTicket.style.display = 'none';
+  checkoutForm.scrollIntoView({behavior:'smooth', block:'start'});
+  setTimeout(()=>{ if(orderMap) orderMap.invalidateSize(); }, 200);
+});
+document.getElementById('cancelCheckout').addEventListener('click', ()=>{
+  checkoutForm.style.display = 'none';
+});
+
+const onlineBlock = document.getElementById('onlineBlock');
+document.querySelectorAll('input[name="payMethod"]').forEach(r=>{
+  r.addEventListener('change', ()=>{
+    onlineBlock.style.display = document.querySelector('input[name="payMethod"]:checked').value === 'online' ? 'block' : 'none';
+  });
+});
+
+let proofBase64 = null;
+document.getElementById('proofUpload').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    proofBase64 = reader.result;
+    const img = document.getElementById('proofPreview');
+    img.src = proofBase64;
+    img.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+});
+
+/* ---------- MAP ---------- */
+let orderMap, orderMarker;
+let selectedLoc = null;
+function initMap(){
+  orderMap = L.map('orderMap').setView([27.7050, 85.3200], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(orderMap);
+  orderMap.on('click', (e)=> setLocation(e.latlng.lat, e.latlng.lng));
+}
+function setLocation(lat, lng){
+  selectedLoc = {lat, lng};
+  if(orderMarker){ orderMarker.setLatLng([lat,lng]); }
+  else { orderMarker = L.marker([lat,lng], {draggable:true}).addTo(orderMap); orderMarker.on('dragend', ()=>{
+      const p = orderMarker.getLatLng(); setLocation(p.lat, p.lng);
+    }); }
+  orderMap.setView([lat,lng], 15);
+  document.getElementById('locReadout').textContent = `Selected: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
+document.getElementById('useMyLocation').addEventListener('click', ()=>{
+  if(!navigator.geolocation){ toast('Geolocation not supported on this device'); return; }
+  toast('Locating you...');
+  navigator.geolocation.getCurrentPosition(
+    pos => setLocation(pos.coords.latitude, pos.coords.longitude),
+    err => toast('Could not get location — please tap the map instead')
+  );
+});
+let mapInitialized = false;
+function ensureMap(){ if(!mapInitialized){ initMap(); mapInitialized = true; } }
+document.querySelectorAll('[data-nav="order"]').forEach(b=>b.addEventListener('click', ()=> setTimeout(ensureMap, 50)));
+
+/* =====================================================================
+   BACKEND API HELPERS
+   ===================================================================== */
+async function apiCreateOrder(payload){
+  const res = await fetch(`${API_BASE_URL}/api/orders`, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+  });
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || 'Failed to place order — please try again.');
+  return data;
+}
+async function apiAdminLogin(password){
+  const res = await fetch(`${API_BASE_URL}/api/admin/login`, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({password})
+  });
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || 'Login failed');
+  return data.token;
+}
+async function apiGetOrders(){
+  const res = await fetch(`${API_BASE_URL}/api/orders`, {
+    headers:{'Authorization':'Bearer '+sessionStorage.getItem('hhr_admin_token')}
+  });
+  if(res.status===401) throw new Error('unauthorized');
+  if(!res.ok) throw new Error('Failed to load orders');
+  return res.json();
+}
+async function apiUpdateStatus(code, status){
+  const res = await fetch(`${API_BASE_URL}/api/orders/${code}/status`, {
+    method:'PATCH',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+sessionStorage.getItem('hhr_admin_token')},
+    body: JSON.stringify({status})
+  });
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || 'Failed to update order');
+  return data;
+}
+
+/* ---------- SUBMIT ORDER ---------- */
+checkoutForm.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const name = document.getElementById('custName').value.trim();
+  const phone = document.getElementById('custPhone').value.trim();
+  const email = document.getElementById('custEmail').value.trim();
+  const payMethod = document.querySelector('input[name="payMethod"]:checked').value;
+  const addressNote = document.getElementById('addressNote').value.trim();
+
+  if(!name || !phone || !email){ toast('Please enter your name, contact number, and email'); return; }
+  if(!/^[0-9+\-\s]{7,15}$/.test(phone)){ toast('Please enter a valid phone number'); return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('Please enter a valid email address'); return; }
+  if(!selectedLoc){ toast('Please select your delivery location on the map'); return; }
+  if(payMethod === 'online' && !proofBase64){ toast('Please upload your eSewa payment screenshot'); return; }
+
+  const total = cart.reduce((s,c)=>s+c.subtotal,0);
+  const payload = {
+    name, phone, email, payMethod, addressNote,
+    location: selectedLoc,
+    items: cart,
+    total,
+    paymentProof: payMethod==='online' ? proofBase64 : null
+  };
+
+  const btn = document.getElementById('placeOrderBtn');
+  btn.disabled = true; btn.textContent = 'Placing order…';
+  try{
+    const order = await apiCreateOrder(payload);
+    document.getElementById('confirmId').textContent = '#' + order.id;
+    checkoutForm.style.display = 'none';
+    confirmTicket.style.display = 'block';
+    confirmTicket.scrollIntoView({behavior:'smooth'});
+
+    cart = []; renderCart();
+    checkoutForm.reset();
+    proofBase64 = null;
+    document.getElementById('proofPreview').style.display = 'none';
+    selectedLoc = null;
+    document.getElementById('locReadout').textContent = 'No location selected — click the map or use the button.';
+    if(orderMarker){ orderMap.removeLayer(orderMarker); orderMarker = null; }
+
+    toast(`Order ${order.id} placed! We'll email you once it's confirmed.`);
+  } catch(err){
+    toast(`⚠️ ${err.message}`);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Place Order';
+  }
+});
+
+/* =====================================================================
+   ADMIN PANEL
+   ===================================================================== */
+document.getElementById('adminLoginBtn').addEventListener('click', tryAdminLogin);
+document.getElementById('adminPass').addEventListener('keydown', e=>{ if(e.key==='Enter') tryAdminLogin(); });
+
+async function tryAdminLogin(){
+  const val = document.getElementById('adminPass').value;
+  const err = document.getElementById('adminLoginError');
+  const btn = document.getElementById('adminLoginBtn');
+  btn.disabled = true; btn.textContent = 'Logging in…';
+  try{
+    const token = await apiAdminLogin(val);
+    sessionStorage.setItem('hhr_admin_token', token);
+    err.textContent = '';
+    document.getElementById('adminPass').value='';
+    showAdminDash();
+  } catch(e){
+    err.textContent = e.message === 'Failed to fetch' || e.message.includes('fetch')
+      ? 'Could not reach the server — check that the Flask backend is running and API_BASE_URL is correct.'
+      : e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Log In';
+  }
+}
+document.getElementById('adminLogoutBtn').addEventListener('click', ()=>{
+  sessionStorage.removeItem('hhr_admin_token');
+  document.getElementById('adminDashView').style.display='none';
+  document.getElementById('adminLoginView').style.display='block';
+  stopAdminAutoRefresh();
+});
+
+function showAdminDash(){
+  document.getElementById('adminLoginView').style.display='none';
+  document.getElementById('adminDashView').style.display='block';
+  renderOrdersList();
+  startAdminAutoRefresh();
+}
+function renderAdmin(){
+  if(sessionStorage.getItem('hhr_admin_token')){
+    document.getElementById('adminLoginView').style.display='none';
+    document.getElementById('adminDashView').style.display='block';
+    renderOrdersList();
+  }
+}
+
+let statusFilter = 'all';
+document.querySelectorAll('#statusTabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    statusFilter = btn.dataset.status;
+    document.querySelectorAll('#statusTabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    renderOrdersList();
+  });
+});
+
+let allOrdersCache = [];
+async function renderOrdersList(){
+  const list = document.getElementById('ordersList');
+  const connBadge = document.getElementById('connBadge');
+  try{
+    allOrdersCache = await apiGetOrders();
+    connBadge.textContent = '🟢 Live · syncing every 1s';
+    connBadge.className = 'conn-badge ok';
+  } catch(err){
+    if(err.message === 'unauthorized'){
+      sessionStorage.removeItem('hhr_admin_token');
+      document.getElementById('adminDashView').style.display='none';
+      document.getElementById('adminLoginView').style.display='block';
+      document.getElementById('adminLoginError').textContent = 'Your session expired — please log in again.';
+      stopAdminAutoRefresh();
+      return;
+    }
+    connBadge.textContent = '🔴 Server unreachable';
+    connBadge.className = 'conn-badge bad';
+    return; // keep showing the last successfully loaded list
+  }
+
+  document.getElementById('orderCountReadout').textContent =
+    `${allOrdersCache.length} orders on file · synced live from the Flask server`;
+
+  const orders = allOrdersCache.filter(o => statusFilter==='all' || o.status===statusFilter);
+  if(orders.length===0){
+    list.innerHTML = '<div class="empty-state">No orders here yet.</div>';
+    return;
+  }
+  list.innerHTML = orders.map(o=>{
+    const itemsHtml = o.items.map(it=>{
+      const metaParts = [];
+      if(it.chili) metaParts.push('🌶️ Chili');
+      if(it.comment) metaParts.push(`"${it.comment}"`);
+      return `
+      <div class="oi">
+        <div>
+          <div>${it.qty}× ${it.name}${it.optionLabel? ' ('+it.optionLabel+')':''}</div>
+          ${metaParts.length ? `<div class="oi-meta">${metaParts.join(' · ')}</div>` : ''}
+        </div>
+        <div class="mono">Rs ${it.subtotal}</div>
+      </div>`;
+    }).join('');
+    const mapsLink = (o.location && o.location.lat) ? `https://www.google.com/maps?q=${o.location.lat},${o.location.lng}` : null;
+    const proofHtml = o.paymentProof
+      ? `<img src="${o.paymentProof}" class="proof-thumb" data-full="${o.paymentProof}" alt="Payment proof">`
+      : `<span style="color:var(--ink-soft);">— (Cash on delivery)</span>`;
+    return `
+    <div class="order-card ${o.status}" data-id="${o.id}">
+      <div class="order-top">
+        <div>
+          <span class="order-id">#${o.id}</span>
+          <div class="order-time">${new Date(o.timestamp).toLocaleString()}</div>
+        </div>
+        <span class="pill ${o.status}">${o.status}</span>
+      </div>
+      <div class="order-grid">
+        <div class="order-items">${itemsHtml}</div>
+        <div class="order-side">
+          <p><strong>Customer:</strong> ${o.name}</p>
+          <p><strong>Phone:</strong> ${o.phone}</p>
+          <p><strong>Email:</strong> ${o.email || '—'}</p>
+          <p><strong>Payment:</strong> ${o.payMethod === 'online' ? 'Pay Online (eSewa)' : 'Cash on Delivery'}</p>
+          <p><strong>Payment proof:</strong><br>${proofHtml}</p>
+          <p><strong>Location:</strong> ${mapsLink ? `<a href="${mapsLink}" target="_blank" rel="noopener">Open in Google Maps ↗</a>` : '—'}</p>
+          ${o.addressNote ? `<p><strong>Note:</strong> ${o.addressNote}</p>` : ''}
+          <p><strong>Total:</strong> <span class="mono">Rs ${o.total}</span></p>
+        </div>
+      </div>
+      ${o.status==='pending' ? `
+      <div class="order-actions">
+        <button class="btn btn-ok accept-btn" data-id="${o.id}">✓ Accept</button>
+        <button class="btn btn-danger decline-btn" data-id="${o.id}">✕ Decline</button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('.accept-btn').forEach(b=>b.addEventListener('click', ()=>setOrderStatus(b.dataset.id,'accepted')));
+  list.querySelectorAll('.decline-btn').forEach(b=>b.addEventListener('click', ()=>setOrderStatus(b.dataset.id,'declined')));
+  list.querySelectorAll('.proof-thumb').forEach(img=>img.addEventListener('click', ()=>openProofModal(img.dataset.full)));
+}
+
+async function setOrderStatus(id, status){
+  try{
+    const result = await apiUpdateStatus(id, status);
+    logActivity(`Order #${id} marked ${status}. ${result.emailSent ? '📧 Email sent to customer.' : '⚠️ Email NOT sent: ' + (result.emailError || 'unknown error')}`);
+    toast(result.emailSent ? `Order #${id} ${status} — email sent!` : `Order #${id} ${status} — email failed to send`);
+    renderOrdersList();
+  } catch(err){
+    toast(`⚠️ ${err.message}`);
+  }
+}
+
+function logActivity(text){
+  const el = document.getElementById('activityLog');
+  const time = new Date().toLocaleTimeString();
+  if(el.querySelector('.activity-entry') && el.textContent.trim()==='No actions yet.'){ el.innerHTML=''; }
+  el.insertAdjacentHTML('afterbegin', `<div class="activity-entry">[${time}] ${text}</div>`);
+}
+
+/* ---------- PROOF IMAGE MODAL ---------- */
+const proofModal = document.getElementById('proofModal');
+function openProofModal(src){
+  document.getElementById('proofModalImg').src = src;
+  proofModal.classList.add('show');
+}
+document.getElementById('proofModalClose').addEventListener('click', ()=>proofModal.classList.remove('show'));
+proofModal.addEventListener('click', e=>{ if(e.target===proofModal) proofModal.classList.remove('show'); });
+
+/* ---------- AUTO-REFRESH (every 1 second while admin dashboard is open) ---------- */
+let adminRefreshTimer = null;
+function startAdminAutoRefresh(){
+  stopAdminAutoRefresh();
+  adminRefreshTimer = setInterval(()=>{
+    if(sessionStorage.getItem('hhr_admin_token') && document.getElementById('admin').classList.contains('active')){
+      renderOrdersList();
+    }
+  }, 1000);
+}
+function stopAdminAutoRefresh(){
+  if(adminRefreshTimer){ clearInterval(adminRefreshTimer); adminRefreshTimer = null; }
+}
+</script>
+</body>
+</html>
